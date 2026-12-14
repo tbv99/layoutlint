@@ -1,0 +1,1 @@
+{"manifest_version":3,"name":"LayoutLint | Design QA","version":"0.1.0","description":"Inspect visible UI patterns and copy actionable repair prompts. Local only.","permissions":["activeTab","scripting"],"action":{"default_title":"Run LayoutLint"},"background":{"service_worker":"worker.js"}}
