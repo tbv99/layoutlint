@@ -1,0 +1,52 @@
+<!doctype html><meta charset="utf-8"><title>LayoutLint | Regression checks</title>
+<style>body{background:white;color:black;font:16px/1.5 system-ui;margin:24px}#fixture{width:240px}p{margin:0}li{padding:3px}b{color:#17754d}.fail{color:#b21d35}</style>
+<h1>LayoutLint / regression checks</h1><output></output><ol></ol><div id="fixture"></div>
+<script src="culori.min.js"></script><script src="qa.js"></script><script>
+const cases=[
+ ['Arabic LTR','<p lang="ar">مرحبا بالعالم</p>','RTL direction'],
+ ['Arabic RTL','<p lang="ar" dir="rtl">مرحبا بالعالم</p>'],
+ ['Hebrew LTR','<p lang="he">שלום עולם</p>','RTL direction'],
+ ['Hebrew auto','<p lang="he" dir="auto">שלום עולם</p>'],
+ ['French spacing','<p lang="fr-FR">Bonjour !</p>','French spacing'],
+ ['French narrow NBSP','<p lang="fr-FR">Bonjour&#8239;!</p>'],
+ ['German compound','<p lang="de" style="width:65px">Donaudampfschifffahrt</p>','German compound'],
+ ['German wrapped','<p lang="de" style="width:65px;overflow-wrap:anywhere">Donaudampfschifffahrt</p>'],
+ ['Hindi tight leading','<p lang="hi" style="line-height:12px;overflow:hidden">हिन्दी</p>','Devanagari leading'],
+ ['Hindi readable','<p lang="hi" style="line-height:32px">हिन्दी</p>'],
+ ['English last word','<p lang="en" style="font:16px monospace;width:8ch">one two three</p>','English orphan'],
+ ['English fits','<p lang="en">one two three</p>'],
+ ['Japanese closing mark','<p lang="ja" style="line-break:anywhere;width:1.1em">山。</p>','CJK punctuation'],
+ ['Japanese fits','<p lang="ja">山。</p>'],
+ ['Chinese opening mark','<p lang="zh-Hans" style="line-break:anywhere;width:1.1em">《山</p>','CJK punctuation'],
+ ['Chinese fits','<p lang="zh">《山》</p>'],
+ ['Thai forced split','<p lang="th" style="line-break:anywhere;width:1.2em">ภาษา</p>','Thai word break'],
+ ['Thai fits','<p lang="th">ภาษา</p>'],
+
+ ['Solid ink','<p style="color:#aaa">Ink</p>','Contrast'],
+ ['Alpha ink','<p style="color:rgba(0,0,0,.25)">Ink</p>','Contrast'],
+ ['Readable ink','<p style="color:#111">Ink</p>'],
+ ['Unknown gradient skipped','<p style="background:linear-gradient(white,blue);color:#eee">Ink</p>'],
+ ['Left overflow','<div style="position:fixed;left:-8px;width:40px;height:20px"></div>','Viewport'],
+ ['Right overflow','<div style="position:fixed;right:-8px;width:40px;height:20px"></div>','Viewport'],
+ ['Vertical clipping','<p style="height:10px;overflow:hidden">A<br>B</p>','Clipping'],
+ ['Horizontal clipping','<p style="width:15px;overflow:hidden;white-space:nowrap">ABCDEFG</p>','Clipping'],
+ ['No clipping','<p>ABC</p>'],
+ ['Small target','<button style="width:18px;height:18px;padding:0"></button>','Target'],
+ ['Left edge drift','<p>A</p><p style="margin-left:5px">B</p><p>C</p>','Alignment'],
+ ['Consistent edges','<p>A</p><p>B</p><p>C</p>'],
+ ['Single final syllable','<p style="width:1.1em;word-break:break-all">가나</p>','Hangul orphan'],
+ ['Unbroken heading','<h3>한글 제목</h3>']
+];
+const root=document.querySelector('#fixture');let passed=0;
+for(const [label,markup,expected] of cases){
+  root.innerHTML=markup;const line=document.createElement('li');
+  try{
+    const rows=layoutLint(root,{panel:false});
+    const good=rows.length===(expected?1:0)&&rows.every(r=>r.type===expected&&root.contains(document.querySelector(r.selector)));
+    if(!good)throw Error(JSON.stringify(rows));
+    line.textContent='PASS · '+label;passed++;
+  }catch(error){line.className='fail';line.textContent='FAIL · '+label+': '+error.message;}
+  document.querySelector('ol').append(line);
+}
+window.testResult={passed,total:cases.length,failures:[...document.querySelectorAll(".fail")].map(e=>e.textContent)};root.replaceChildren();document.querySelector('output').textContent=passed+' / '+cases.length+' passed at '+document.documentElement.clientWidth+'px';
+</script>

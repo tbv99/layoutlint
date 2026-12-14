@@ -1,33 +1,55 @@
-# LayoutLint · AI Design QA
+# LayoutLint · Multilingual design QA
 
-Find a Korean heading with one syllable stranded on its last line, a row shifted by 7px, or a clipped label. Click a finding to locate it, then copy a CSS repair brief into your coding assistant. No API key, build step, or remote inference.
+A translated heading can fit the box and still leave a single Hangul syllable stranded on the next line. A Hebrew label can display all its letters and still flow in the wrong direction. LayoutLint checks **rendered layouts** in Chromium and produces CSS selectors, review hints and a repair prompt for Codex or another coding assistant.
 
-![LayoutLint showing five findings on a Korean UI](preview.jpg)
+[Download a release](https://github.com/tbv99/layoutlint/releases) · [Browser checks](https://github.com/tbv99/layoutlint/actions) · [Contribute a reproduction](CONTRIBUTING.md)
 
-## Try it offline
+![LayoutLint scanning the Korean sample](preview.jpg)
 
-Download and extract the source. Open `index.html` in Chrome. Press **디자인 검사** (scan), then **수정본 보기** (show fixes). The demo checks only the sample card. Results vary with font metrics and viewport.
+## Try it in under a minute
 
-## Inspect your own page
+1. Extract the release ZIP and open `index.html` in Chrome. No install or API key needed.
+2. Choose a language. **디자인 검사** scans the card. Click a finding to highlight it. **수정본 보기** switches to a corrected example; **원본 보기** restores it.
+3. Use **Save JSON report** to compare findings at the same viewport or copy the prompt to your preferred coding assistant. Review CSS IDs before sharing. The model step is manual.
+4. Open `tests.html` for 32 local regression cases. Reload after resizing. Use fonts covering the example scripts.
 
-1. Open `chrome://extensions`, enable Developer mode and choose **Load unpacked**.
-2. Select the directory containing `manifest.json`. Open a normal website and click the extension icon. Restricted pages may show N/A.
-3. Click any result to highlight it. Copy the repair prompt, review selectors for sensitive identifiers before sharing, and rerun after changes. If clipboard access fails, copy from the selected text box.
+## What is checked?
 
-## What gets checked
+| Language | Example signal | Implementation |
+|---|---|---|
+| Korean | Isolated final syllable | Compare rendered character positions |
+| English | Last word alone | Detect a new final line in short headings and paragraphs |
+| Japanese, Chinese | Punctuation on a restricted line edge | Compare opening or closing marks with neighboring glyphs |
+| Arabic, Hebrew | LTR layout on RTL-first text | Compare initial strong letter and computed direction |
+| German | Overflowing compound | Long letter sequence and measured horizontal overflow |
+| French | Missing nonbreaking spacing | France-style reminder before `; ! ?` |
+| Hindi | Risk of clipping vowel marks | Tight line-height with hidden vertical overflow |
+| Thai | Word split across lines | Compare dictionary segments from `Intl.Segmenter` with rendered positions |
 
-- A single trailing Hangul syllable in simple headings and paragraphs, using rendered text ranges.
-- Left-edge offsets of 2–12px from a majority of stacked siblings of the same tag.
-- Solid text and background contrast below 4.5:1 or 3:1 for large type.
-- Interactive elements smaller than 24px in either dimension.
-- Hidden horizontal text overflow and right-edge viewport overflow.
+Use correct HTML `lang` tags, e.g. `<p lang="ar" dir="auto">مرحبا</p>`. Hangul detection also works without a tag. Most language checks inspect single text nodes up to 500 UTF-16 units. These are heuristics, not translation checking or complete typographic rules. Regional variations and intentional line breaks require review.
 
-These are review hints, not compliance tests. Intentional ellipses, spacing exceptions, transforms, overlays and compositing can affect results. Only the first 5,000 light DOM descendants in the main document are examined; up to 100 findings are displayed. The extension uses activeTab and scripting on click. It does not send page content anywhere. The AI step is manual.
+General checks: solid-background contrast including translucent ink, small click targets, horizontal and vertical clipping, viewport overflow and inconsistent sibling alignment. Not an accessibility certification. Images, compositing, transforms and intentional truncation can affect results.
 
-## Smoke test / contributions
+## Chrome extension · Manifest V3
 
-At 1160px in Chrome with Korean fonts, expect five findings on the sample and none after switching to the fixed card. For the sixth check, add a 110vw wide, 10px tall div inside the fixed card and rescan. Report false positives with a minimal HTML example, viewport, browser and expected behavior. Do not include private page data.
+Open `chrome://extensions`, enable Developer mode, choose **Load unpacked** and select the extracted folder containing `manifest.json`. Click the extension on a normal website. It requests `activeTab` and `scripting` only. Restricted pages may show N/A. No account, tracking or remote model calls.
 
-## License
+## CLI · trusted local HTML only
 
-MIT. Includes the unmodified browser bundle from [Culori](https://github.com/Evercoder/culori) 4.0.2, copyright Dan Burzo, for CSS color parsing and WCAG contrast. See [its MIT license](LICENSE-culori). No affiliation implied.
+Node 20+ and Chromium are required for automation, not the offline demo. Run from the project directory:
+
+```sh
+npm ci --ignore-scripts
+npx playwright install chromium
+npm test
+node cli.mjs index.html 1280 > report.json
+node cli.mjs ./your-page.html 390 --fail
+```
+
+The CLI runs page scripts in a temporary profile and blocks ordinary HTTP(S) requests. Use self-contained, trusted pages only; this is **not** a sandbox for untrusted code. Exit 1 for findings with `--fail`, 2 for reported page errors. The bundled sample intentionally contains issues. CI exercises 390, 768 and 1280px, worker startup, the demo and CLI output. See [workflow](.github/workflows/checks.yml).
+
+For browser integrations, load `culori.min.js` followed by `qa.js`, then call `layoutLint(document.body, {panel:false})` to receive `{type, detail, selector}` records without injecting the panel. Scans up to 5,000 light-DOM descendants; returns the first 100 findings. No iframes or shadow trees. Re-run after viewport changes.
+
+## Status and license
+
+Early-stage project. Fixture results demonstrate specific behaviors, not adoption or production readiness. [Change history](CHANGELOG.md). MIT; includes unmodified [Culori 4.0.2](https://github.com/Evercoder/culori), copyright Dan Burzo, under [its MIT license](LICENSE-culori).

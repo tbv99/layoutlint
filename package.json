@@ -1,0 +1,8 @@
+{
+  "name":"layoutlint-local",
+  "private":true,
+  "version":"0.3.0",
+  "scripts":{"test":"node cli.mjs --test","audit:page":"node cli.mjs"},
+  "dependencies":{"playwright":"1.58.2"},
+  "engines":{"node":">=20"}
+}
